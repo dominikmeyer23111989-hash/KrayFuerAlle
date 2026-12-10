@@ -1,5 +1,7 @@
 import streamlit as st
 import importlib
+import base64
+import json
 from database import supabase
 from modules.auth import (
     login_user, 
@@ -72,7 +74,7 @@ if not st.session_state.logged_in:
                             st.session_state.user_id = user_data.get("id")
                             st.session_state.vorname = user_data.get("vorname", "Mitglied")
                             
-                            # NEU: Robuste Rollen-Zuweisung beim Login
+                            # Robuste Rollen-Zuweisung beim Login
                             rohes_feld = user_data.get("rolle", "mitglied")
                             rolle_clean = str(rohes_feld).strip().lower()
                             st.session_state.user_rolle = rolle_clean
@@ -94,6 +96,19 @@ if not st.session_state.logged_in:
         # --- TAB 2: KONTO AKTIVIEREN ---
         with tab_aktivieren:
             st.markdown("### Account aktivieren")
+
+            # --- KURZER KEY-CHECK (kannst du entfernen, sobald alles läuft) ---
+            sk = st.secrets.get("SUPABASE_SERVICE_ROLE_KEY", "")
+            if not sk:
+                st.warning("Service-Key Status: LEER / NICHT GEFUNDEN")
+            else:
+                try:
+                    p = sk.split(".")[1] + "=" * ((4 - len(sk.split(".")[1]) % 4) % 4)
+                    role = json.loads(base64.b64decode(p)).get("role")
+                    st.info(f"Service-Key Status: Vorhanden (Länge {len(sk)}), JWT-Rolle: {role}")
+                except Exception:
+                    st.info(f"Service-Key Status: Vorhanden (Länge {len(sk)}), kein klassisches JWT-Format")
+            # --------------------------------------------------------------------
             
             with st.form("aktivierung_form"):
                 ident = st.text_input("Mitglieds-Nr, E-Mail oder Tel", key="reg_ident")
