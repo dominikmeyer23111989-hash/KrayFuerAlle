@@ -9,7 +9,7 @@ def get_db_connection():
 
 @st.cache_resource
 def get_admin_connection():
-    service_key = st.secrets.get("SUPABASE_SERVICE_ROLE_KEY")
+    service_key = st.secrets.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
     if not service_key:
         return None
     return create_client(st.secrets["SUPABASE_URL"], service_key)
